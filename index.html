@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitConnect | Premium Health & Fitness Platform</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav>
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
+            <a href="index.html" class="logo">FitConnect</a>
+            <div class="nav-mobile-toggle" onclick="toggleMenu()">
+                <i class="fas fa-bars"></i>
+            </div>
+            <div class="nav-links" id="navLinks">
+                <a href="index.html" class="nav-link active">Home</a>
+                <a href="#featured" class="nav-link">Coaches</a>
+                <a href="auth.html" class="btn btn-ghost">Login</a>
+                <a href="auth.html?signup=true" class="btn btn-primary">Sign Up</a>
+            </div>
+        </div>
+    </nav>
+
+    <header class="section hero" style="padding-top: 8rem;">
+        <div class="container">
+            <div style="max-width: 700px;">
+                <h1>Transform Your Health with Expert Coaches.</h1>
+                <p style="font-size: 1.15rem; color: var(--text-muted); margin: 1.5rem 0 2.5rem 0;">Join the world's most premium fitness platform. Connect with elite trainers, book personalized sessions, and reach your goals faster.</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
+                    <a href="auth.html?signup=true" class="btn btn-primary" style="padding: 1rem 2rem;">Get Started</a>
+                    <a href="#featured" class="btn btn-outline" style="padding: 1rem 2rem;">Browse Coaches</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section id="featured" class="section">
+        <div class="container">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 3rem;">
+                <div>
+                    <h2>Featured Coaches</h2>
+                    <p style="color: var(--text-muted);">Handpicked professionals to guide your journey</p>
+                </div>
+            </div>
+            
+            <div class="coach-grid" id="featuredCoaches">
+                <!-- Coaches will be loaded from JS -->
+            </div>
+        </div>
+    </section>
+
+    <section class="section" style="background: var(--surface);">
+        <div class="container" style="text-align: center;">
+            <h2>Ready to Start?</h2>
+            <p style="color: var(--text-muted); margin: 1rem 0 2.5rem 0;">Become a part of FitConnect today and take the first step towards a healthier you.</p>
+            <a href="auth.html?signup=true" class="btn btn-primary">Join FitConnect Now</a>
+        </div>
+    </section>
+
+    <footer style="padding: 4rem 0; border-top: 1px solid var(--border);">
+        <div class="container" style="text-align: center;">
+            <div class="logo" style="margin-bottom: 1.5rem;">FitConnect</div>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">© 2025 FitConnect. All rights reserved.</p>
+            <div style="display: flex; justify-content: center; gap: 1.5rem;">
+                <a href="#" class="nav-link"><i class="fab fa-instagram"></i></a>
+                <a href="#" class="nav-link"><i class="fab fa-twitter"></i></a>
+                <a href="#" class="nav-link"><i class="fab fa-linkedin"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/state.js"></script>
+    <script>
+        function toggleMenu() {
+            document.getElementById('navLinks').classList.toggle('show');
+        }
+
+        // Hero background decoration
+        document.addEventListener('DOMContentLoaded', () => {
+            const coaches = FitConnect.getCoaches().slice(0, 3);
+            const grid = document.getElementById('featuredCoaches');
+            
+            grid.innerHTML = coaches.map(coach => `
+                <div class="card">
+                    <div style="display: flex; gap: 1.5rem; margin-bottom: 1.5rem;">
+                        <div style="width: 80px; height: 80px; border-radius: 1rem; background: var(--surface-light); display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--primary);">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div>
+                            <div class="badge badge-${coach.category.toLowerCase()}">${coach.category}</div>
+                            <h3 style="margin-top: 0.5rem;">${coach.name}</h3>
+                            <div style="color: #fbbf24; font-size: 0.9rem;">
+                                <i class="fas fa-star"></i> ${coach.rating} (${coach.reviewsCount} reviews)
+                            </div>
+                        </div>
+                    </div>
+                    <p style="color: var(--text-muted); margin-bottom: 1.5rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${coach.bio}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: 700; font-size: 1.25rem;">$${coach.price}<small style="font-weight: 400; font-size: 0.8rem; color: var(--text-muted);">/hr</small></span>
+                        <a href="profile.html?id=${coach.id}" class="btn btn-outline" style="padding: 0.5rem 1rem;">View Profile</a>
+                    </div>
+                </div>
+            `).join('');
+
+            // Update Nav if logged in
+            const user = FitConnect.getCurrentUser();
+            if (user) {
+                const navLinks = document.getElementById('navLinks');
+                const dashboardPage = user.role === 'coach' ? 'dashboard-coach.html' : 'dashboard-client.html';
+                navLinks.innerHTML = `
+                    <a href="index.html" class="nav-link active">Home</a>
+                    <a href="${dashboardPage}" class="nav-link">Dashboard</a>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <span style="color: var(--text-muted); display: none; md: inline;">|</span>
+                        <span style="font-weight: 600;">${user.name}</span>
+                        <button onclick="FitConnect.logout()" class="btn btn-ghost" style="padding: 0.5rem 1rem;">Logout</button>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

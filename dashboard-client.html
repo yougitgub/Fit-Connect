@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client Dashboard | FitConnect</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav>
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
+            <a href="index.html" class="logo">FitConnect</a>
+            <div class="nav-mobile-toggle" onclick="toggleMenu()">
+                <i class="fas fa-bars"></i>
+            </div>
+            <div class="nav-links" id="navLinks">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="dashboard-client.html" class="nav-link active">Dashboard</a>
+                <span id="userName" style="font-weight: 600;"></span>
+                <button onclick="FitConnect.logout()" class="btn btn-ghost" style="padding: 0.5rem 1rem;">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container section" style="margin-top: 2rem;">
+        <div class="dashboard-grid">
+            <!-- Sidebar Filters -->
+            <aside>
+                <div class="card glass-card" style="position: sticky; top: 6rem; height: fit-content;">
+                    <h3 style="margin-bottom: 1.5rem;">Filters</h3>
+                    
+                    <div class="form-group">
+                        <label>Search Coach</label>
+                        <input type="text" id="searchBar" class="input" placeholder="Search by name...">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select id="categoryFilter" class="input">
+                            <option value="All">All Categories</option>
+                            <option value="Yoga">Yoga</option>
+                            <option value="Gym">Gym</option>
+                            <option value="Nutrition">Nutrition</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Max Price ($/hr)</label>
+                        <input type="range" id="priceFilter" min="20" max="200" step="10" value="200" style="width: 100%;">
+                        <div style="display: flex; justify-content: space-between; margin-top: 0.5rem; color: var(--text-muted); font-size: 0.8rem;">
+                            <span>$20</span>
+                            <span id="priceValue">$200</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <section>
+                <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+                    <button class="btn btn-primary" id="tabBrowse">Browse Coaches</button>
+                    <button class="btn btn-ghost" id="tabBookings">My Bookings</button>
+                </div>
+
+                <div id="browseContainer">
+                    <div class="coach-grid" id="coachesList">
+                        <!-- JS Loaded -->
+                    </div>
+                </div>
+
+                <div id="bookingsContainer" class="hidden">
+                    <h2 style="margin-bottom: 1.5rem;">My Bookings</h2>
+                    <div id="bookingsList" style="display: flex; flex-direction: column; gap: 1rem;">
+                        <!-- JS Loaded -->
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Review Modal -->
+    <div id="reviewModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 1.5rem;">Leave a Review</h2>
+            <div id="reviewCoachInfo" style="margin-bottom: 2rem; color: var(--primary); font-weight: 600;"></div>
+            <form id="reviewForm">
+                <div class="form-group">
+                    <label>Rating (1-5 Stars)</label>
+                    <select id="reviewRating" class="input">
+                        <option value="5">5 Stars - Excellent</option>
+                        <option value="4">4 Stars - Very Good</option>
+                        <option value="3">3 Stars - Good</option>
+                        <option value="2">2 Stars - Fair</option>
+                        <option value="1">1 Star - Poor</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Comment</label>
+                    <textarea id="reviewComment" class="input" style="height: 100px;" placeholder="Share your experience..."></textarea>
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                    <button type="button" class="btn btn-ghost" onclick="closeReviewModal()" style="flex: 1;">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 2;">Submit Review</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/state.js"></script>
+    <script>
+        function toggleMenu() {
+            document.getElementById('navLinks').classList.toggle('show');
+        }
+
+        const user = FitConnect.getCurrentUser();
+        if (!user || user.role !== 'client') window.location.href = 'auth.html';
+
+        document.getElementById('userName').textContent = user.name;
+
+        // Elements
+        const coachesList = document.getElementById('coachesList');
+        const bookingsList = document.getElementById('bookingsList');
+        const searchBar = document.getElementById('searchBar');
+        const categoryFilter = document.getElementById('categoryFilter');
+        const priceFilter = document.getElementById('priceFilter');
+        const priceValue = document.getElementById('priceValue');
+        
+        const tabBrowse = document.getElementById('tabBrowse');
+        const tabBookings = document.getElementById('tabBookings');
+        const browseContainer = document.getElementById('browseContainer');
+        const bookingsContainer = document.getElementById('bookingsContainer');
+
+        function renderCoaches() {
+            const coaches = FitConnect.getCoaches();
+            const searchTerm = searchBar.value.toLowerCase();
+            const category = categoryFilter.value;
+            const maxPrice = Number(priceFilter.value);
+
+            const filtered = coaches.filter(c => {
+                const matchesSearch = c.name.toLowerCase().includes(searchTerm);
+                const matchesCategory = category === 'All' || c.category === category;
+                const matchesPrice = c.price <= maxPrice;
+                return matchesSearch && matchesCategory && matchesPrice;
+            });
+
+            coachesList.innerHTML = filtered.map(coach => `
+                <div class="card">
+                    <div class="badge badge-${coach.category.toLowerCase()}" style="margin-bottom: 1rem;">${coach.category}</div>
+                    <h3>${coach.name}</h3>
+                    <div style="color: #fbbf24; margin: 0.5rem 0;">
+                        <i class="fas fa-star"></i> ${coach.rating}
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">${coach.bio}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: 700;">$${coach.price}/hr</span>
+                        <a href="profile.html?id=${coach.id}" class="btn btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.9rem;">Book Now</a>
+                    </div>
+                </div>
+            `).join('');
+
+            if (filtered.length === 0) {
+                coachesList.innerHTML = '<p style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--text-muted);">No coaches found matching your criteria.</p>';
+            }
+        }
+
+        function renderBookings() {
+            const bookings = FitConnect.getBookingsForUser(user.id);
+            if (bookings.length === 0) {
+                bookingsList.innerHTML = '<p style="text-align: center; padding: 3rem; color: var(--text-muted);">You have no bookings yet.</p>';
+                return;
+            }
+
+            bookingsList.innerHTML = bookings.map(b => {
+                const coach = FitConnect.getCoachById(b.coachId);
+                return `
+                    <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h4 style="margin-bottom: 0.25rem;">${b.serviceName}</h4>
+                            <p style="color: var(--text-muted); font-size: 0.85rem;">Coach: ${coach ? coach.name : 'Unknown'} • ${new Date(b.appointmentDate).toLocaleDateString()}</p>
+                        </div>
+                        <div style="text-align: right; display: flex; align-items: center; gap: 1.5rem;">
+                            <div style="text-align: right;">
+                                <div class="badge" style="background: rgba(255,255,255,0.1); margin-bottom: 0.5rem;">${b.status}</div>
+                                <div style="font-weight: 700;">$${b.price}</div>
+                            </div>
+                            <button class="btn btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="openReviewModal('${b.coachId}', '${coach ? coach.name : 'Coach'}')">Review</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        let currentReviewCoachId = null;
+        function openReviewModal(coachId, coachName) {
+            currentReviewCoachId = coachId;
+            document.getElementById('reviewCoachInfo').textContent = `Reviewing: ${coachName}`;
+            document.getElementById('reviewModal').style.display = 'flex';
+        }
+
+        function closeReviewModal() {
+            document.getElementById('reviewModal').style.display = 'none';
+        }
+
+        document.getElementById('reviewForm').onsubmit = (e) => {
+            e.preventDefault();
+            const review = {
+                coachId: currentReviewCoachId,
+                clientId: user.id,
+                rating: Number(document.getElementById('reviewRating').value),
+                comment: document.getElementById('reviewComment').value
+            };
+            FitConnect.addReview(review);
+            alert('Thank you for your review!');
+            closeReviewModal();
+            document.getElementById('reviewForm').reset();
+        };
+
+        // Event Listeners
+        searchBar.oninput = renderCoaches;
+        categoryFilter.onchange = renderCoaches;
+        priceFilter.oninput = (e) => {
+            priceValue.textContent = `$${e.target.value}`;
+            renderCoaches();
+        };
+
+        tabBrowse.onclick = () => {
+            browseContainer.classList.remove('hidden');
+            bookingsContainer.classList.add('hidden');
+            tabBrowse.classList.add('btn-primary');
+            tabBrowse.classList.remove('btn-ghost');
+            tabBookings.classList.add('btn-ghost');
+            tabBookings.classList.remove('btn-primary');
+        };
+
+        tabBookings.onclick = () => {
+            bookingsContainer.classList.remove('hidden');
+            browseContainer.classList.add('hidden');
+            tabBookings.classList.add('btn-primary');
+            tabBookings.classList.remove('btn-ghost');
+            tabBrowse.classList.add('btn-ghost');
+            tabBrowse.classList.remove('btn-primary');
+            renderBookings();
+        };
+
+        // Initial Load
+        renderCoaches();
+    </script>
+</body>
+</html>

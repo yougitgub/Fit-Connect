@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coach Profile | FitConnect</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav>
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
+            <a href="index.html" class="logo">FitConnect</a>
+            <div class="nav-mobile-toggle" onclick="toggleMenu()">
+                <i class="fas fa-bars"></i>
+            </div>
+            <div class="nav-links" id="navLinks">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="dashboard-client.html" class="nav-link">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container section" style="margin-top: 2rem;">
+        <div id="profileContent">
+            <!-- Loaded by JS -->
+        </div>
+    </main>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 1.5rem;">Book Session</h2>
+            <div id="selectedServiceInfo" style="margin-bottom: 2rem; padding: 1rem; background: var(--surface-light); border-radius: 0.75rem;">
+                <!-- Filled by JS -->
+            </div>
+            <div class="form-group">
+                <label>Prefered Date & Time</label>
+                <input type="datetime-local" id="bookingDate" class="input">
+            </div>
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button class="btn btn-ghost" onclick="closeModal()" style="flex: 1;">Cancel</button>
+                <button class="btn btn-primary" id="confirmBookingBtn" style="flex: 2;">Confirm Booking</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/state.js"></script>
+    <script>
+        function toggleMenu() {
+            document.getElementById('navLinks').classList.toggle('show');
+        }
+
+        const coachId = new URLSearchParams(window.location.search).get('id');
+        const coach = FitConnect.getCoachById(coachId);
+        const profileContent = document.getElementById('profileContent');
+        const bookingModal = document.getElementById('bookingModal');
+        let selectedService = null;
+
+        if (!coach) {
+            profileContent.innerHTML = '<h2>Coach not found</h2>';
+        } else {
+            renderProfile();
+        }
+
+        function renderProfile() {
+            const services = FitConnect.getServicesByCoach(coachId);
+            const reviews = FitConnect.getReviewsForCoach(coachId);
+
+            profileContent.innerHTML = `
+                <div class="profile-grid">
+                    <div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 2rem; align-items: center; margin-bottom: 3rem;">
+                            <div style="width: 120px; height: 120px; border-radius: 2rem; background: var(--surface-light); display: flex; align-items: center; justify-content: center; font-size: 3rem; color: var(--primary);">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div style="flex: 1; min-width: 250px;">
+                                <div class="badge badge-${coach.category.toLowerCase()}">${coach.category}</div>
+                                <h1 style="margin: 0.5rem 0;">${coach.name}</h1>
+                                <p style="color: var(--text-muted); font-size: 1.1rem;">${coach.bio}</p>
+                            </div>
+                        </div>
+
+                        <h2 style="margin-bottom: 1.5rem;">Services</h2>
+                        <div style="display: grid; gap: 1rem; margin-bottom: 4rem;">
+                            ${services.map(s => `
+                                <div class="card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem;">
+                                    <div>
+                                        <h4 style="font-size: 1.25rem;">${s.name}</h4>
+                                        <p style="color: var(--text-muted); font-size: 0.9rem;">${s.description} • ${s.duration}</p>
+                                    </div>
+                                    <div style="text-align: right; display: flex; align-items: center; gap: 1.5rem; flex: 1; justify-content: flex-end; min-width: 150px;">
+                                        <span style="font-size: 1.25rem; font-weight: 700;">$${s.price}</span>
+                                        <button class="btn btn-primary" onclick="openBookingModal('${s.id}')">Book</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                            ${services.length === 0 ? '<p style="color: var(--text-muted)">No services listed yet.</p>' : ''}
+                        </div>
+
+                        <h2 style="margin-bottom: 1.5rem;">Reviews</h2>
+                        <div style="display: grid; gap: 1rem;">
+                            ${reviews.map(r => `
+                                <div class="card">
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                        <span style="font-weight: 600;">${r.clientName}</span>
+                                        <span style="color: var(--text-muted); font-size: 0.8rem;">${r.date}</span>
+                                    </div>
+                                    <div style="color: #fbbf24; margin-bottom: 0.5rem;">
+                                        ${'<i class="fas fa-star"></i>'.repeat(r.rating)}
+                                    </div>
+                                    <p style="color: var(--text-muted);">${r.comment}</p>
+                                </div>
+                            `).join('')}
+                            ${reviews.length === 0 ? '<p style="color: var(--text-muted)">No reviews yet.</p>' : ''}
+                        </div>
+                    </div>
+
+                    <aside>
+                        <div class="card glass-card" style="position: sticky; top: 6rem; height: fit-content;">
+                            <h3 style="margin-bottom: 1rem;">Availability</h3>
+                            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">Mon - Fri: 09:00 AM - 06:00 PM</p>
+                            <hr style="border: 0; border-top: 1px solid var(--border); margin-bottom: 1.5rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                <span>Response Time</span>
+                                <span style="color: var(--primary);">~2 hours</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span>Ratings</span>
+                                <span style="color: #fbbf24;"><i class="fas fa-star"></i> ${coach.rating}</span>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+            `;
+        }
+
+        function openBookingModal(serviceId) {
+            const user = FitConnect.getCurrentUser();
+            if (!user) {
+                window.location.href = 'auth.html';
+                return;
+            }
+            if (user.role !== 'client') {
+                alert('Only clients can book sessions.');
+                return;
+            }
+
+            const services = FitConnect.getServicesByCoach(coachId);
+            selectedService = services.find(s => s.id === serviceId);
+            
+            document.getElementById('selectedServiceInfo').innerHTML = `
+                <h4 style="color: var(--primary);">${selectedService.name}</h4>
+                <p style="font-size: 1.25rem; font-weight: 700; margin-top: 0.5rem;">Total: $${selectedService.price}</p>
+            `;
+            
+            bookingModal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            bookingModal.style.display = 'none';
+        }
+
+        document.getElementById('confirmBookingBtn').onclick = () => {
+            const date = document.getElementById('bookingDate').value;
+            if (!date) {
+                alert('Please select a date and time.');
+                return;
+            }
+
+            const user = FitConnect.getCurrentUser();
+            FitConnect.addBooking({
+                clientId: user.id,
+                coachId: coachId,
+                serviceId: selectedService.id,
+                serviceName: selectedService.name,
+                price: selectedService.price,
+                appointmentDate: date
+            });
+
+            alert('Booking successful! Redirecting to dashboard...');
+            window.location.href = 'dashboard-client.html';
+        };
+
+        window.onclick = (event) => {
+            if (event.target == bookingModal) closeModal();
+        }
+    </script>
+</body>
+</html>
